@@ -1,0 +1,1845 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>maimai DX International — Song Database</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Noto+Sans+TC:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #060810;
+  --surface: #0d1120;
+  --surface2: #141828;
+  --border: #1e2640;
+  --accent: #e83aff;
+  --accent2: #00d4ff;
+  --accent3: #ffcc00;
+  --green: #39ff7a;
+  --red: #ff3a6e;
+  --orange: #ff8c3a;
+  --text: #e8eaf6;
+  --text2: #8892b0;
+  --text3: #4a5568;
+  --glow: 0 0 20px rgba(232,58,255,0.4);
+  --glow2: 0 0 20px rgba(0,212,255,0.4);
+  --diff-basic: #4dba6f;
+  --diff-adv: #e8a930;
+  --diff-exp: #e8414f;
+  --diff-mas: #9b5fe8;
+  --diff-rem: #e8c0e0;
+  --diff-utage: #ff7043;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Noto Sans TC', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* Background grid */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(232,58,255,0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(232,58,255,0.03) 1px, transparent 1px);
+  background-size: 40px 40px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Header */
+header {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: rgba(6,8,16,0.95);
+  backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+  padding: 0 24px;
+}
+
+.header-inner {
+  max-width: 1400px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  height: 64px;
+}
+
+.logo {
+  font-family: 'Orbitron', monospace;
+  font-weight: 900;
+  font-size: 18px;
+  color: var(--accent);
+  text-shadow: var(--glow);
+  white-space: nowrap;
+  letter-spacing: 1px;
+}
+
+.logo span { color: var(--accent2); }
+
+.header-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--text2);
+  margin-left: auto;
+}
+
+.status-dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--text3);
+  transition: all 0.3s;
+}
+.status-dot.loading { background: var(--accent3); animation: pulse 1s infinite; }
+.status-dot.ready { background: var(--green); }
+.status-dot.error { background: var(--red); }
+
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+.refresh-btn {
+  background: none;
+  border: 1px solid var(--border);
+  color: var(--text2);
+  padding: 4px 10px;
+  border-radius: 4px;
+  font-size: 11px;
+  cursor: pointer;
+  font-family: 'Noto Sans TC', sans-serif;
+  transition: all 0.2s;
+}
+.refresh-btn:hover { border-color: var(--accent2); color: var(--accent2); }
+
+/* Nav Tabs */
+.nav-tabs {
+  display: flex;
+  gap: 2px;
+  padding: 0 24px;
+  max-width: 1400px;
+  margin: 0 auto;
+  border-bottom: 1px solid var(--border);
+  background: rgba(6,8,16,0.95);
+  position: sticky;
+  top: 64px;
+  z-index: 99;
+  backdrop-filter: blur(20px);
+}
+
+.tab-btn {
+  padding: 12px 20px;
+  background: none;
+  border: none;
+  color: var(--text3);
+  font-size: 12px;
+  font-family: 'Orbitron', monospace;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  transition: all 0.2s;
+  letter-spacing: 0.5px;
+}
+.tab-btn:hover { color: var(--text2); }
+.tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+/* Main layout */
+.app {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 24px;
+  position: relative;
+  z-index: 1;
+}
+
+/* =================== SONG DATABASE TAB =================== */
+.db-layout {
+  display: grid;
+  grid-template-columns: 280px 1fr;
+  gap: 20px;
+}
+
+/* Filter Panel */
+.filter-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 20px;
+  height: fit-content;
+  position: sticky;
+  top: 120px;
+}
+
+.filter-section {
+  margin-bottom: 20px;
+}
+
+.filter-title {
+  font-family: 'Orbitron', monospace;
+  font-size: 10px;
+  color: var(--text2);
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  margin-bottom: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+.search-input {
+  width: 100%;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 14px;
+  color: var(--text);
+  font-size: 13px;
+  font-family: 'Noto Sans TC', sans-serif;
+  outline: none;
+  transition: all 0.2s;
+}
+.search-input:focus { border-color: var(--accent2); box-shadow: 0 0 0 2px rgba(0,212,255,0.1); }
+
+/* Difficulty buttons */
+.diff-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.diff-btn {
+  padding: 7px 4px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface2);
+  color: var(--text2);
+  font-size: 10px;
+  font-family: 'Orbitron', monospace;
+  cursor: pointer;
+  transition: all 0.15s;
+  text-align: center;
+}
+.diff-btn:hover { opacity: 0.85; }
+.diff-btn.active-BASIC { background: var(--diff-basic); border-color: var(--diff-basic); color: #000; }
+.diff-btn.active-ADVANCED { background: var(--diff-adv); border-color: var(--diff-adv); color: #000; }
+.diff-btn.active-EXPERT { background: var(--diff-exp); border-color: var(--diff-exp); color: #fff; }
+.diff-btn.active-MASTER { background: var(--diff-mas); border-color: var(--diff-mas); color: #fff; }
+.diff-btn.active-RE_MASTER { background: var(--diff-rem); border-color: var(--diff-rem); color: #333; }
+.diff-btn.active-UTAGE { background: var(--diff-utage); border-color: var(--diff-utage); color: #fff; }
+
+/* Level range */
+.level-range {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.level-select {
+  flex: 1;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px;
+  color: var(--text);
+  font-size: 12px;
+  outline: none;
+  font-family: 'Noto Sans TC', sans-serif;
+  cursor: pointer;
+}
+.level-select:focus { border-color: var(--accent2); }
+
+/* Category pills */
+.cat-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.cat-btn {
+  padding: 5px 10px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--surface2);
+  color: var(--text2);
+  font-size: 11px;
+  cursor: pointer;
+  transition: all 0.15s;
+  font-family: 'Noto Sans TC', sans-serif;
+}
+.cat-btn:hover { border-color: var(--accent2); color: var(--accent2); }
+.cat-btn.active { background: var(--accent2); border-color: var(--accent2); color: #000; font-weight: 500; }
+
+/* Version filter */
+.ver-select {
+  width: 100%;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px;
+  color: var(--text);
+  font-size: 12px;
+  outline: none;
+  font-family: 'Noto Sans TC', sans-serif;
+  cursor: pointer;
+}
+
+.filter-reset {
+  width: 100%;
+  padding: 8px;
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text2);
+  font-size: 11px;
+  cursor: pointer;
+  font-family: 'Noto Sans TC', sans-serif;
+  transition: all 0.2s;
+  margin-top: 4px;
+}
+.filter-reset:hover { border-color: var(--red); color: var(--red); }
+
+/* Song list */
+.song-list-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+
+.song-count {
+  font-size: 12px;
+  color: var(--text2);
+}
+.song-count strong { color: var(--accent2); }
+
+.sort-controls {
+  display: flex;
+  gap: 6px;
+}
+.sort-btn {
+  padding: 5px 10px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--surface);
+  color: var(--text2);
+  font-size: 11px;
+  cursor: pointer;
+  font-family: 'Noto Sans TC', sans-serif;
+  transition: all 0.15s;
+}
+.sort-btn.active { border-color: var(--accent); color: var(--accent); }
+
+/* Song cards */
+.song-grid {
+  display: grid;
+  gap: 2px;
+}
+
+.song-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 14px;
+  display: grid;
+  grid-template-columns: 44px 1fr auto;
+  gap: 10px;
+  align-items: center;
+  transition: all 0.15s;
+  cursor: pointer;
+}
+.song-card:hover {
+  border-color: var(--border);
+  background: var(--surface2);
+  transform: translateX(2px);
+}
+
+.song-cover {
+  width: 44px; height: 44px;
+  border-radius: 6px;
+  background: var(--surface2);
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.song-cover-placeholder {
+  width: 44px; height: 44px;
+  border-radius: 6px;
+  background: linear-gradient(135deg, var(--surface2), var(--border));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  flex-shrink: 0;
+}
+
+.song-info { min-width: 0; }
+
+.song-title {
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--text);
+  margin-bottom: 2px;
+}
+
+.song-meta {
+  font-size: 11px;
+  color: var(--text2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.song-sheets {
+  display: flex;
+  gap: 4px;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  max-width: 220px;
+}
+
+.sheet-badge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 3px 7px;
+  border-radius: 4px;
+  font-family: 'Orbitron', monospace;
+  min-width: 38px;
+}
+
+.sheet-badge .diff-label {
+  font-size: 8px;
+  opacity: 0.8;
+  letter-spacing: 0.5px;
+}
+.sheet-badge .diff-level {
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.badge-BASIC { background: rgba(77,186,111,0.2); color: var(--diff-basic); border: 1px solid rgba(77,186,111,0.3); }
+.badge-ADVANCED { background: rgba(232,169,48,0.2); color: var(--diff-adv); border: 1px solid rgba(232,169,48,0.3); }
+.badge-EXPERT { background: rgba(232,65,79,0.2); color: var(--diff-exp); border: 1px solid rgba(232,65,79,0.3); }
+.badge-MASTER { background: rgba(155,95,232,0.2); color: var(--diff-mas); border: 1px solid rgba(155,95,232,0.3); }
+.badge-RE_MASTER { background: rgba(232,192,224,0.15); color: var(--diff-rem); border: 1px solid rgba(232,192,224,0.3); }
+.badge-UTAGE { background: rgba(255,112,67,0.2); color: var(--diff-utage); border: 1px solid rgba(255,112,67,0.3); }
+
+/* Load more */
+.load-more-btn {
+  width: 100%;
+  padding: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text2);
+  font-size: 12px;
+  cursor: pointer;
+  margin-top: 12px;
+  font-family: 'Noto Sans TC', sans-serif;
+  transition: all 0.2s;
+}
+.load-more-btn:hover { border-color: var(--accent2); color: var(--accent2); }
+
+/* =================== RATING TAB =================== */
+.rating-layout {
+  display: grid;
+  grid-template-columns: 380px 1fr;
+  gap: 20px;
+}
+
+.rating-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 24px;
+  height: fit-content;
+  position: sticky;
+  top: 120px;
+}
+
+.panel-title {
+  font-family: 'Orbitron', monospace;
+  font-size: 13px;
+  color: var(--accent);
+  text-shadow: var(--glow);
+  margin-bottom: 20px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+  letter-spacing: 1px;
+}
+
+.rating-display {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 20px;
+  text-align: center;
+  margin-bottom: 20px;
+}
+
+.rating-number {
+  font-family: 'Orbitron', monospace;
+  font-size: 48px;
+  font-weight: 900;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  line-height: 1;
+}
+
+.rating-label { font-size: 11px; color: var(--text2); margin-top: 4px; }
+
+.input-group { margin-bottom: 14px; }
+.input-label {
+  font-size: 11px;
+  color: var(--text2);
+  margin-bottom: 6px;
+  display: block;
+}
+.rating-input {
+  width: 100%;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 14px;
+  color: var(--text);
+  font-size: 16px;
+  font-family: 'Orbitron', monospace;
+  outline: none;
+  text-align: center;
+  transition: all 0.2s;
+}
+.rating-input:focus { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(232,58,255,0.1); }
+
+.calc-btn {
+  width: 100%;
+  padding: 12px;
+  background: linear-gradient(135deg, var(--accent), #b020d0);
+  border: none;
+  border-radius: 8px;
+  color: #fff;
+  font-size: 13px;
+  font-family: 'Orbitron', monospace;
+  cursor: pointer;
+  letter-spacing: 1px;
+  transition: all 0.2s;
+  box-shadow: var(--glow);
+}
+.calc-btn:hover { transform: translateY(-1px); box-shadow: 0 0 30px rgba(232,58,255,0.6); }
+
+/* Rating table */
+.rating-results {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.result-section {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.result-section-header {
+  padding: 14px 18px;
+  background: var(--surface2);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--border);
+}
+
+.result-section-title {
+  font-family: 'Orbitron', monospace;
+  font-size: 11px;
+  letter-spacing: 1px;
+}
+
+.result-section-sub { font-size: 11px; color: var(--text2); }
+
+.rating-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.rating-table th {
+  padding: 10px 14px;
+  text-align: left;
+  font-size: 10px;
+  color: var(--text3);
+  font-family: 'Orbitron', monospace;
+  letter-spacing: 0.5px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface2);
+}
+.rating-table th:last-child { text-align: right; }
+
+.rating-table td {
+  padding: 9px 14px;
+  border-bottom: 1px solid rgba(30,38,64,0.5);
+  color: var(--text);
+}
+.rating-table td:last-child { text-align: right; }
+
+.rating-table tr:last-child td { border-bottom: none; }
+
+.rating-table tr:hover td { background: rgba(255,255,255,0.02); }
+
+.contrib-badge {
+  font-family: 'Orbitron', monospace;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--accent2);
+}
+
+.achieve-badge {
+  font-size: 11px;
+  padding: 2px 6px;
+  border-radius: 3px;
+  font-weight: 500;
+}
+.achieve-sss-p { background: rgba(232,58,255,0.2); color: var(--accent); }
+.achieve-sss { background: rgba(0,212,255,0.2); color: var(--accent2); }
+.achieve-ss-p { background: rgba(255,204,0,0.2); color: var(--accent3); }
+.achieve-ss { background: rgba(57,255,122,0.2); color: var(--green); }
+.achieve-s { background: rgba(255,140,58,0.2); color: var(--orange); }
+
+/* =================== ADVISOR TAB =================== */
+.advisor-layout {
+  display: grid;
+  grid-template-columns: 360px 1fr;
+  gap: 20px;
+}
+
+.advisor-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 24px;
+  height: fit-content;
+  position: sticky;
+  top: 120px;
+}
+
+.goal-display {
+  text-align: center;
+  padding: 16px;
+  background: var(--surface2);
+  border-radius: 10px;
+  margin-bottom: 20px;
+}
+
+.goal-label { font-size: 11px; color: var(--text2); margin-bottom: 4px; }
+.goal-arrow { font-size: 12px; color: var(--text3); margin: 0 8px; }
+.goal-values {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-family: 'Orbitron', monospace;
+  font-size: 22px;
+  font-weight: 700;
+}
+.goal-current { color: var(--text2); }
+.goal-target { color: var(--green); }
+.goal-diff {
+  font-size: 14px;
+  color: var(--accent3);
+}
+
+.achieve-preset {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.preset-btn {
+  padding: 6px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text2);
+  font-size: 11px;
+  font-family: 'Noto Sans TC', sans-serif;
+  cursor: pointer;
+  text-align: center;
+  transition: all 0.15s;
+}
+.preset-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+.advisor-btn {
+  width: 100%;
+  padding: 12px;
+  background: linear-gradient(135deg, #00a896, #00d4ff);
+  border: none;
+  border-radius: 8px;
+  color: #000;
+  font-size: 13px;
+  font-family: 'Orbitron', monospace;
+  cursor: pointer;
+  font-weight: 700;
+  letter-spacing: 1px;
+  transition: all 0.2s;
+}
+.advisor-btn:hover { transform: translateY(-1px); box-shadow: var(--glow2); }
+
+/* Recommendation cards */
+.rec-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.rec-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.rec-card-header {
+  padding: 12px 16px;
+  background: var(--surface2);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.rec-priority {
+  font-family: 'Orbitron', monospace;
+  font-size: 10px;
+  padding: 2px 8px;
+  border-radius: 3px;
+  font-weight: 700;
+}
+.priority-high { background: rgba(232,58,255,0.2); color: var(--accent); }
+.priority-med { background: rgba(0,212,255,0.2); color: var(--accent2); }
+.priority-low { background: rgba(255,204,0,0.2); color: var(--accent3); }
+
+.rec-song-title { font-size: 13px; font-weight: 500; flex: 1; }
+.rec-diff-badge { font-size: 11px; padding: 2px 8px; border-radius: 4px; }
+
+.rec-card-body {
+  padding: 12px 16px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+.rec-stat { text-align: center; }
+.rec-stat-label { font-size: 10px; color: var(--text3); margin-bottom: 3px; font-family: 'Orbitron', monospace; }
+.rec-stat-value { font-size: 16px; font-family: 'Orbitron', monospace; font-weight: 700; }
+
+/* =================== LOADING =================== */
+.loading-overlay {
+  position: fixed;
+  inset: 0;
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  transition: opacity 0.5s;
+}
+
+.loading-logo {
+  font-family: 'Orbitron', monospace;
+  font-size: 32px;
+  font-weight: 900;
+  color: var(--accent);
+  text-shadow: var(--glow);
+  margin-bottom: 8px;
+  letter-spacing: 2px;
+}
+
+.loading-sub {
+  font-size: 12px;
+  color: var(--text2);
+  margin-bottom: 40px;
+}
+
+.loading-bar-wrap {
+  width: 280px;
+  height: 3px;
+  background: var(--border);
+  border-radius: 3px;
+  overflow: hidden;
+  margin-bottom: 16px;
+}
+
+.loading-bar {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent), var(--accent2));
+  border-radius: 3px;
+  width: 0%;
+  transition: width 0.3s;
+  box-shadow: 0 0 10px var(--accent);
+}
+
+.loading-msg {
+  font-size: 11px;
+  color: var(--text3);
+  font-family: 'Orbitron', monospace;
+  letter-spacing: 1px;
+}
+
+/* Song detail modal */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.8);
+  backdrop-filter: blur(4px);
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.modal {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  width: 100%;
+  max-width: 560px;
+  overflow: hidden;
+}
+
+.modal-header {
+  padding: 20px 24px;
+  background: var(--surface2);
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  border-bottom: 1px solid var(--border);
+}
+
+.modal-cover {
+  width: 72px; height: 72px;
+  border-radius: 8px;
+  object-fit: cover;
+  background: var(--border);
+  flex-shrink: 0;
+}
+
+.modal-title { font-size: 18px; font-weight: 700; margin-bottom: 4px; }
+.modal-artist { font-size: 12px; color: var(--text2); margin-bottom: 6px; }
+.modal-tags { display: flex; gap: 6px; flex-wrap: wrap; }
+.modal-tag {
+  font-size: 10px;
+  padding: 2px 7px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  color: var(--text2);
+  font-family: 'Orbitron', monospace;
+}
+.modal-close {
+  margin-left: auto;
+  background: none;
+  border: none;
+  color: var(--text2);
+  font-size: 20px;
+  cursor: pointer;
+  line-height: 1;
+}
+
+.modal-body { padding: 20px 24px; }
+
+.modal-diff-table { width: 100%; border-collapse: collapse; }
+.modal-diff-table th {
+  text-align: left;
+  font-size: 10px;
+  color: var(--text3);
+  font-family: 'Orbitron', monospace;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--border);
+}
+.modal-diff-table td {
+  padding: 9px 10px;
+  border-bottom: 1px solid rgba(30,38,64,0.5);
+  font-size: 13px;
+}
+.modal-diff-table tr:last-child td { border-bottom: none; }
+
+.modal-diff-name { font-weight: 500; }
+.modal-int-level { font-family: 'Orbitron', monospace; font-size: 16px; font-weight: 700; }
+
+.hidden { display: none !important; }
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--text3); }
+
+/* Empty state */
+.empty-state {
+  text-align: center;
+  padding: 60px 20px;
+  color: var(--text3);
+}
+.empty-state .icon { font-size: 48px; margin-bottom: 12px; }
+.empty-state p { font-size: 13px; }
+
+/* Responsive */
+@media (max-width: 900px) {
+  .db-layout, .rating-layout, .advisor-layout {
+    grid-template-columns: 1fr;
+  }
+  .filter-panel, .rating-panel, .advisor-panel {
+    position: static;
+  }
+}
+</style>
+</head>
+<body>
+
+<!-- Loading Screen -->
+<div class="loading-overlay" id="loadingOverlay">
+  <div class="loading-logo">maimai DX</div>
+  <div class="loading-sub">International Song Database</div>
+  <div class="loading-bar-wrap">
+    <div class="loading-bar" id="loadingBar"></div>
+  </div>
+  <div class="loading-msg" id="loadingMsg">INITIALIZING...</div>
+</div>
+
+<!-- Header -->
+<header>
+  <div class="header-inner">
+    <div class="logo">maimai <span>DX</span> INT'L</div>
+    <div style="font-size:11px;color:var(--text3);font-family:'Orbitron',monospace;">SONG DATABASE</div>
+    <div class="header-status" style="margin-left:auto;">
+      <div class="status-dot" id="statusDot"></div>
+      <span id="statusText">載入中...</span>
+      <button class="refresh-btn" onclick="refreshData()">↺ 更新資料</button>
+      <span id="lastUpdate" style="font-size:10px;color:var(--text3);"></span>
+    </div>
+  </div>
+</header>
+
+<!-- Nav -->
+<div style="background:rgba(6,8,16,0.95);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);position:sticky;top:64px;z-index:99;">
+  <div style="max-width:1400px;margin:0 auto;padding:0 24px;display:flex;gap:2px;">
+    <button class="tab-btn active" onclick="switchTab('db')" id="tab-db">🎵 SONG DATABASE</button>
+    <button class="tab-btn" onclick="switchTab('rating')" id="tab-rating">⭐ RATING CALCULATOR</button>
+    <button class="tab-btn" onclick="switchTab('advisor')" id="tab-advisor">📈 RATING ADVISOR</button>
+  </div>
+</div>
+
+<!-- App -->
+<div class="app">
+
+  <!-- ===== DATABASE TAB ===== -->
+  <div id="page-db">
+    <div class="db-layout">
+      <!-- Filter panel -->
+      <div class="filter-panel">
+        <div class="filter-section">
+          <div class="filter-title">SEARCH</div>
+          <input class="search-input" type="text" id="searchInput" placeholder="歌名、藝術家..." oninput="applyFilters()">
+        </div>
+
+        <div class="filter-section">
+          <div class="filter-title">DIFFICULTY</div>
+          <div class="diff-grid">
+            <button class="diff-btn" id="diff-BASIC" onclick="toggleDiff('BASIC')">BASIC</button>
+            <button class="diff-btn" id="diff-ADVANCED" onclick="toggleDiff('ADVANCED')">ADV</button>
+            <button class="diff-btn" id="diff-EXPERT" onclick="toggleDiff('EXPERT')">EXP</button>
+            <button class="diff-btn" id="diff-MASTER" onclick="toggleDiff('MASTER')">MAS</button>
+            <button class="diff-btn" id="diff-RE_MASTER" onclick="toggleDiff('RE_MASTER')">REM</button>
+            <button class="diff-btn" id="diff-UTAGE" onclick="toggleDiff('UTAGE')">宴</button>
+          </div>
+        </div>
+
+        <div class="filter-section">
+          <div class="filter-title">LEVEL RANGE</div>
+          <div class="level-range">
+            <select class="level-select" id="levelMin" onchange="applyFilters()">
+              <option value="">Min</option>
+            </select>
+            <span style="color:var(--text3);font-size:12px;">—</span>
+            <select class="level-select" id="levelMax" onchange="applyFilters()">
+              <option value="">Max</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="filter-section">
+          <div class="filter-title">CATEGORY</div>
+          <div class="cat-grid" id="catGrid">
+            <!-- filled by JS -->
+          </div>
+        </div>
+
+        <div class="filter-section">
+          <div class="filter-title">VERSION</div>
+          <select class="ver-select" id="versionSelect" onchange="applyFilters()">
+            <option value="">全部版本</option>
+          </select>
+        </div>
+
+        <button class="filter-reset" onclick="resetFilters()">✕ 清除所有篩選</button>
+
+        <div style="margin-top:16px;padding-top:12px;border-top:1px solid var(--border);font-size:10px;color:var(--text3);line-height:1.6;">
+          資料來源：arcade-songs.zetaraku.dev<br>
+          每次開啟自動檢查更新
+        </div>
+      </div>
+
+      <!-- Song list -->
+      <div>
+        <div class="song-list-header">
+          <div class="song-count">顯示 <strong id="shownCount">0</strong> / <strong id="totalCount">0</strong> 首</div>
+          <div class="sort-controls">
+            <button class="sort-btn active" id="sort-title" onclick="setSort('title')">歌名</button>
+            <button class="sort-btn" id="sort-level" onclick="setSort('level')">等級</button>
+            <button class="sort-btn" id="sort-version" onclick="setSort('version')">版本</button>
+          </div>
+        </div>
+        <div class="song-grid" id="songGrid"></div>
+        <button class="load-more-btn hidden" id="loadMoreBtn" onclick="loadMore()">載入更多...</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== RATING CALCULATOR TAB ===== -->
+  <div id="page-rating" class="hidden">
+    <div class="rating-layout">
+      <div class="rating-panel">
+        <div class="panel-title">RATING CALCULATOR</div>
+        <div class="rating-display">
+          <div class="rating-number" id="calcRatingDisplay">—</div>
+          <div class="rating-label">預估總 Rating</div>
+        </div>
+
+        <div style="font-size:11px;color:var(--text2);margin-bottom:16px;line-height:1.7;">
+          輸入你的 Best 50 和 Recent 15 成績，計算器會自動加總你的總 Rating。<br>
+          <span style="color:var(--text3);">* maimai DX Rating = Best 50 + Recent 15 之和</span>
+        </div>
+
+        <div class="input-group">
+          <label class="input-label">Best 50 Rating 合計</label>
+          <input class="rating-input" type="number" id="best50Total" placeholder="0" oninput="updateCalcRating()">
+        </div>
+        <div class="input-group">
+          <label class="input-label">Recent 15 Rating 合計</label>
+          <input class="rating-input" type="number" id="recent15Total" placeholder="0" oninput="updateCalcRating()">
+        </div>
+
+        <div style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:14px;margin-bottom:16px;">
+          <div class="filter-title" style="margin-bottom:10px;">單曲 RATING 試算</div>
+          <div class="input-group">
+            <label class="input-label">定數 (Internal Level)</label>
+            <input class="rating-input" type="number" id="singleLevel" step="0.1" placeholder="14.7" oninput="calcSingle()" style="font-size:14px;">
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;">
+            <div style="text-align:center;background:var(--surface);border-radius:6px;padding:10px;">
+              <div style="font-size:10px;color:var(--text3);font-family:'Orbitron',monospace;margin-bottom:4px;">SSS+ (100.5%)</div>
+              <div class="contrib-badge" id="single-sssp">—</div>
+            </div>
+            <div style="text-align:center;background:var(--surface);border-radius:6px;padding:10px;">
+              <div style="font-size:10px;color:var(--text3);font-family:'Orbitron',monospace;margin-bottom:4px;">SSS (100%)</div>
+              <div class="contrib-badge" id="single-sss">—</div>
+            </div>
+            <div style="text-align:center;background:var(--surface);border-radius:6px;padding:10px;">
+              <div style="font-size:10px;color:var(--text3);font-family:'Orbitron',monospace;margin-bottom:4px;">SS+ (99.5%)</div>
+              <div class="contrib-badge" id="single-ssp">—</div>
+            </div>
+            <div style="text-align:center;background:var(--surface);border-radius:6px;padding:10px;">
+              <div style="font-size:10px;color:var(--text3);font-family:'Orbitron',monospace;margin-bottom:4px;">SS (99%)</div>
+              <div class="contrib-badge" id="single-ss">—</div>
+            </div>
+            <div style="text-align:center;background:var(--surface);border-radius:6px;padding:10px;">
+              <div style="font-size:10px;color:var(--text3);font-family:'Orbitron',monospace;margin-bottom:4px;">S+ (98%)</div>
+              <div class="contrib-badge" id="single-sp">—</div>
+            </div>
+            <div style="text-align:center;background:var(--surface);border-radius:6px;padding:10px;">
+              <div style="font-size:10px;color:var(--text3);font-family:'Orbitron',monospace;margin-bottom:4px;">S (97%)</div>
+              <div class="contrib-badge" id="single-s">—</div>
+            </div>
+          </div>
+        </div>
+
+        <div style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:14px;">
+          <div class="filter-title" style="margin-bottom:8px;">RATING 係數對照</div>
+          <table style="width:100%;font-size:11px;border-collapse:collapse;">
+            <tr><td style="color:var(--text2);padding:3px 0;">SSS+ 100.5%+</td><td style="text-align:right;font-family:'Orbitron',monospace;color:var(--accent);">× 22.4</td></tr>
+            <tr><td style="color:var(--text2);padding:3px 0;">SSS 100%</td><td style="text-align:right;font-family:'Orbitron',monospace;color:var(--accent2);">× 21.6</td></tr>
+            <tr><td style="color:var(--text2);padding:3px 0;">SS+ 99.5%</td><td style="text-align:right;font-family:'Orbitron',monospace;color:var(--accent3);">× 21.1</td></tr>
+            <tr><td style="color:var(--text2);padding:3px 0;">SS 99%</td><td style="text-align:right;font-family:'Orbitron',monospace;color:var(--green);">× 20.8</td></tr>
+            <tr><td style="color:var(--text2);padding:3px 0;">S+ 98%</td><td style="text-align:right;font-family:'Orbitron',monospace;color:var(--orange);">× 20.3</td></tr>
+            <tr><td style="color:var(--text2);padding:3px 0;">S 97%</td><td style="text-align:right;font-family:'Orbitron',monospace;color:var(--text2);">× 20.0</td></tr>
+          </table>
+        </div>
+      </div>
+
+      <!-- Rating breakdown by level -->
+      <div>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+          <div style="font-family:'Orbitron',monospace;font-size:13px;color:var(--text);">各定數 RATING 貢獻一覽</div>
+          <div style="font-size:11px;color:var(--text2);">顯示 Master / Re:Master 定數</div>
+        </div>
+        <div id="ratingTable"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== ADVISOR TAB ===== -->
+  <div id="page-advisor" class="hidden">
+    <div class="advisor-layout">
+      <div class="advisor-panel">
+        <div class="panel-title">RATING ADVISOR</div>
+        <div class="goal-display" id="goalDisplay">
+          <div class="goal-label">Rating 目標</div>
+          <div class="goal-values">
+            <span class="goal-current" id="goalCurrent">—</span>
+            <span class="goal-arrow">→</span>
+            <span class="goal-target" id="goalTarget">—</span>
+          </div>
+          <div class="goal-diff" id="goalDiff" style="margin-top:4px;"></div>
+        </div>
+
+        <div class="input-group">
+          <label class="input-label">目前 Rating</label>
+          <input class="rating-input" type="number" id="advisorCurrent" placeholder="12000" oninput="updateGoalDisplay()" style="font-size:16px;">
+        </div>
+        <div class="input-group">
+          <label class="input-label">目標 Rating</label>
+          <input class="rating-input" type="number" id="advisorTarget" placeholder="13000" oninput="updateGoalDisplay()" style="font-size:16px;">
+        </div>
+
+        <div style="margin-bottom:14px;">
+          <div class="input-label">快速目標預設</div>
+          <div class="achieve-preset" id="achievePreset">
+            <button class="preset-btn" onclick="setPreset(10000)">10000</button>
+            <button class="preset-btn" onclick="setPreset(11000)">11000</button>
+            <button class="preset-btn" onclick="setPreset(12000)">12000</button>
+            <button class="preset-btn" onclick="setPreset(13000)">13000</button>
+            <button class="preset-btn" onclick="setPreset(14000)">14000</button>
+            <button class="preset-btn" onclick="setPreset(15000)">15000</button>
+          </div>
+        </div>
+
+        <div class="input-group">
+          <label class="input-label">Best 50 目前最低貢獻值（選填）</label>
+          <input class="rating-input" type="number" id="advisorMinBest" placeholder="200" style="font-size:14px;">
+        </div>
+
+        <button class="advisor-btn" onclick="runAdvisor()">✦ 分析推薦攻略</button>
+
+        <div style="margin-top:16px;padding-top:12px;border-top:1px solid var(--border);font-size:10px;color:var(--text3);line-height:1.7;">
+          顧問系統會根據國際服現有歌曲的定數，推薦最有效率可提升 Rating 的歌曲組合與目標成就率。
+        </div>
+      </div>
+
+      <!-- Recommendations -->
+      <div>
+        <div id="advisorResults">
+          <div class="empty-state">
+            <div class="icon">🎯</div>
+            <p>輸入你目前和目標的 Rating，<br>點擊「分析推薦攻略」開始</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Song Detail Modal -->
+<div class="modal-overlay hidden" id="songModal" onclick="closeModal(event)">
+  <div class="modal" id="modalContent">
+    <div class="modal-header">
+      <img class="modal-cover" id="modalCover" src="" onerror="this.style.display='none'">
+      <div style="flex:1;min-width:0;">
+        <div class="modal-title" id="modalTitle"></div>
+        <div class="modal-artist" id="modalArtist"></div>
+        <div class="modal-tags" id="modalTags"></div>
+      </div>
+      <button class="modal-close" onclick="document.getElementById('songModal').classList.add('hidden')">✕</button>
+    </div>
+    <div class="modal-body">
+      <table class="modal-diff-table">
+        <thead>
+          <tr>
+            <th>難度</th>
+            <th>等級</th>
+            <th>定數</th>
+            <th>SSS+ Rating</th>
+            <th>SSS Rating</th>
+          </tr>
+        </thead>
+        <tbody id="modalDiffBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===================== DATA =====================
+const DATA_KEY = 'maimai_songs_v3';
+const UPDATE_KEY = 'maimai_last_update';
+const CACHE_HOURS = 6;
+
+const DIFF_ORDER = ['BASIC','ADVANCED','EXPERT','MASTER','RE_MASTER','UTAGE'];
+const DIFF_LABEL = { BASIC:'BASIC', ADVANCED:'ADV', EXPERT:'EXP', MASTER:'MAS', RE_MASTER:'RE:MAS', UTAGE:'宴' };
+const DIFF_COLORS = { BASIC:'var(--diff-basic)', ADVANCED:'var(--diff-adv)', EXPERT:'var(--diff-exp)', MASTER:'var(--diff-mas)', RE_MASTER:'var(--diff-rem)', UTAGE:'var(--diff-utage)' };
+
+// Rating coefficients
+const RATE_COEF = [
+  { name:'SSS+', pct:100.5, coef:22.4 },
+  { name:'SSS',  pct:100.0, coef:21.6 },
+  { name:'SS+',  pct:99.5,  coef:21.1 },
+  { name:'SS',   pct:99.0,  coef:20.8 },
+  { name:'S+',   pct:98.0,  coef:20.3 },
+  { name:'S',    pct:97.0,  coef:20.0 },
+];
+
+function calcRating(intLevel, coef) {
+  return Math.floor(intLevel * coef * 10) / 10;
+}
+
+let allSongs = [];
+let filteredSongs = [];
+let displayCount = 60;
+let currentSort = 'title';
+let sortAsc = true;
+let activeDiffs = new Set();
+let activeCategories = new Set();
+
+// ===================== DATA FETCH =====================
+async function setLoading(pct, msg) {
+  document.getElementById('loadingBar').style.width = pct + '%';
+  document.getElementById('loadingMsg').textContent = msg;
+}
+
+async function fetchData(forceRefresh = false) {
+  const dot = document.getElementById('statusDot');
+  dot.className = 'status-dot loading';
+  document.getElementById('statusText').textContent = '載入資料中...';
+
+  // Check cache
+  if (!forceRefresh) {
+    const cached = localStorage.getItem(DATA_KEY);
+    const lastUpdate = localStorage.getItem(UPDATE_KEY);
+    if (cached && lastUpdate) {
+      const age = (Date.now() - parseInt(lastUpdate)) / 3600000;
+      if (age < CACHE_HOURS) {
+        allSongs = JSON.parse(cached);
+        dot.className = 'status-dot ready';
+        document.getElementById('statusText').textContent = `${allSongs.length} 首歌曲`;
+        const d = new Date(parseInt(lastUpdate));
+        document.getElementById('lastUpdate').textContent = `更新：${d.toLocaleDateString('zh-TW')} ${d.toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit'})}`;
+        await setLoading(100, 'LOADED FROM CACHE');
+        return true;
+      }
+    }
+  }
+
+  try {
+    await setLoading(10, 'FETCHING FROM ARCADE-SONGS...');
+
+    // Fetch from zetaraku
+    const res = await fetch('https://arcade-songs.zetaraku.dev/maimai/data/songs.json');
+    if (!res.ok) throw new Error('Failed to fetch songs');
+    await setLoading(50, 'PARSING SONG DATA...');
+    const data = await res.json();
+
+    await setLoading(70, 'FETCHING SHEET DATA...');
+    // Fetch sheets for internal levels
+    let sheets = [];
+    try {
+      const sheetRes = await fetch('https://arcade-songs.zetaraku.dev/maimai/data/sheets.json');
+      if (sheetRes.ok) sheets = await sheetRes.json();
+    } catch(e) {}
+
+    await setLoading(85, 'MERGING DATA...');
+    // Build sheet map
+    const sheetMap = {};
+    for (const s of sheets) {
+      const key = s.songId || s.title;
+      if (!sheetMap[key]) sheetMap[key] = {};
+      sheetMap[key][s.type?.toUpperCase() || s.difficulty?.toUpperCase()] = s;
+    }
+
+    // Process songs
+    allSongs = data.songs || data;
+    allSongs = allSongs.map(song => {
+      const key = song.songId || song.title;
+      const songSheets = sheetMap[key] || {};
+      // merge sheet info
+      if (song.sheets) {
+        song.sheets = song.sheets.map(sh => {
+          const d = (sh.type || sh.difficulty || '').toUpperCase().replace('REMASTER','RE_MASTER');
+          const extra = songSheets[d] || {};
+          return { ...sh, ...extra, diffKey: d };
+        });
+      }
+      return song;
+    });
+
+    await setLoading(95, 'SAVING TO CACHE...');
+    localStorage.setItem(DATA_KEY, JSON.stringify(allSongs));
+    localStorage.setItem(UPDATE_KEY, Date.now().toString());
+
+    const now = new Date();
+    document.getElementById('lastUpdate').textContent = `更新：${now.toLocaleDateString('zh-TW')} ${now.toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit'})}`;
+    dot.className = 'status-dot ready';
+    document.getElementById('statusText').textContent = `${allSongs.length} 首歌曲`;
+    await setLoading(100, 'COMPLETE');
+    return true;
+  } catch(err) {
+    console.error(err);
+    // Try fallback cache
+    const cached = localStorage.getItem(DATA_KEY);
+    if (cached) {
+      allSongs = JSON.parse(cached);
+      dot.className = 'status-dot error';
+      document.getElementById('statusText').textContent = `使用快取 (${allSongs.length} 首)`;
+      await setLoading(100, 'USING CACHED DATA');
+      return true;
+    }
+    dot.className = 'status-dot error';
+    document.getElementById('statusText').textContent = '載入失敗';
+    await setLoading(100, 'FETCH FAILED');
+    return false;
+  }
+}
+
+async function refreshData() {
+  await fetchData(true);
+  initUI();
+  applyFilters();
+}
+
+// ===================== UI INIT =====================
+function initUI() {
+  // Collect categories
+  const cats = new Set();
+  const versions = new Set();
+  for (const s of allSongs) {
+    if (s.category) cats.add(s.category);
+    if (s.version) versions.add(s.version);
+  }
+
+  // Category buttons
+  const catGrid = document.getElementById('catGrid');
+  catGrid.innerHTML = '';
+  const catOrder = ['maimai', 'POPS & ANIME', 'niconico & VOCALOID', '東方Project', 'GAME & VARIETY', 'ORIGINAL & JOYPOLIS', '宴会場'];
+  const sortedCats = [...cats].sort((a,b) => {
+    const ia = catOrder.indexOf(a), ib = catOrder.indexOf(b);
+    if (ia === -1 && ib === -1) return a.localeCompare(b);
+    if (ia === -1) return 1;
+    if (ib === -1) return -1;
+    return ia - ib;
+  });
+  for (const cat of sortedCats) {
+    const btn = document.createElement('button');
+    btn.className = 'cat-btn';
+    btn.textContent = cat;
+    btn.onclick = () => toggleCategory(cat, btn);
+    catGrid.appendChild(btn);
+  }
+
+  // Version select
+  const verSelect = document.getElementById('versionSelect');
+  verSelect.innerHTML = '<option value="">全部版本</option>';
+  const versionList = [...versions].sort();
+  for (const v of versionList) {
+    const opt = document.createElement('option');
+    opt.value = v;
+    opt.textContent = v;
+    verSelect.appendChild(opt);
+  }
+
+  // Level selects
+  const levels = new Set();
+  for (const s of allSongs) {
+    if (s.sheets) {
+      for (const sh of s.sheets) {
+        if (sh.level) levels.add(sh.level);
+      }
+    }
+  }
+  const sortedLevels = [...levels].sort((a,b) => {
+    const na = parseFloat(a.replace('+',''));
+    const nb = parseFloat(b.replace('+',''));
+    if (na !== nb) return na - nb;
+    return a.includes('+') ? 1 : -1;
+  });
+
+  const minSel = document.getElementById('levelMin');
+  const maxSel = document.getElementById('levelMax');
+  minSel.innerHTML = '<option value="">Min</option>';
+  maxSel.innerHTML = '<option value="">Max</option>';
+  for (const lv of sortedLevels) {
+    minSel.innerHTML += `<option value="${lv}">${lv}</option>`;
+    maxSel.innerHTML += `<option value="${lv}">${lv}</option>`;
+  }
+
+  buildRatingTable();
+  applyFilters();
+}
+
+// ===================== FILTERS =====================
+function toggleDiff(d) {
+  if (activeDiffs.has(d)) activeDiffs.delete(d);
+  else activeDiffs.add(d);
+  document.getElementById('diff-' + d).className = `diff-btn${activeDiffs.has(d) ? ' active-'+d : ''}`;
+  applyFilters();
+}
+
+function toggleCategory(cat, btn) {
+  if (activeCategories.has(cat)) {
+    activeCategories.delete(cat);
+    btn.classList.remove('active');
+  } else {
+    activeCategories.add(cat);
+    btn.classList.add('active');
+  }
+  applyFilters();
+}
+
+function resetFilters() {
+  activeDiffs.clear();
+  activeCategories.clear();
+  document.getElementById('searchInput').value = '';
+  document.getElementById('levelMin').value = '';
+  document.getElementById('levelMax').value = '';
+  document.getElementById('versionSelect').value = '';
+  document.querySelectorAll('.diff-btn').forEach(b => b.className = 'diff-btn');
+  document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
+  applyFilters();
+}
+
+function levelToNum(lv) {
+  if (!lv) return 0;
+  const n = parseFloat(lv.toString().replace('+',''));
+  return lv.toString().includes('+') ? n + 0.5 : n;
+}
+
+function applyFilters() {
+  const q = document.getElementById('searchInput').value.toLowerCase();
+  const minLv = document.getElementById('levelMin').value;
+  const maxLv = document.getElementById('levelMax').value;
+  const ver = document.getElementById('versionSelect').value;
+
+  filteredSongs = allSongs.filter(song => {
+    // Search
+    if (q) {
+      const inTitle = (song.title||'').toLowerCase().includes(q);
+      const inArtist = (song.artist||'').toLowerCase().includes(q);
+      if (!inTitle && !inArtist) return false;
+    }
+    // Category
+    if (activeCategories.size > 0 && !activeCategories.has(song.category)) return false;
+    // Version
+    if (ver && song.version !== ver) return false;
+
+    // Difficulty + level filter
+    if (activeDiffs.size > 0 || minLv || maxLv) {
+      const sheets = song.sheets || [];
+      const matchSheets = sheets.filter(sh => {
+        const d = sh.diffKey || (sh.type||sh.difficulty||'').toUpperCase().replace('REMASTER','RE_MASTER');
+        if (activeDiffs.size > 0 && !activeDiffs.has(d)) return false;
+        if (minLv && levelToNum(sh.level) < levelToNum(minLv)) return false;
+        if (maxLv && levelToNum(sh.level) > levelToNum(maxLv)) return false;
+        return true;
+      });
+      if (matchSheets.length === 0) return false;
+    }
+
+    return true;
+  });
+
+  sortSongs();
+  displayCount = 60;
+  renderSongs();
+}
+
+function setSort(s) {
+  if (currentSort === s) sortAsc = !sortAsc;
+  else { currentSort = s; sortAsc = true; }
+  document.querySelectorAll('.sort-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('sort-'+s).classList.add('active');
+  sortSongs();
+  displayCount = 60;
+  renderSongs();
+}
+
+function sortSongs() {
+  filteredSongs.sort((a,b) => {
+    let va, vb;
+    if (currentSort === 'title') { va = a.title||''; vb = b.title||''; }
+    else if (currentSort === 'version') { va = a.version||''; vb = b.version||''; }
+    else if (currentSort === 'level') {
+      // Sort by highest sheet level
+      va = Math.max(...(a.sheets||[]).map(s=>levelToNum(s.level)||0));
+      vb = Math.max(...(b.sheets||[]).map(s=>levelToNum(s.level)||0));
+      return sortAsc ? va - vb : vb - va;
+    }
+    const cmp = va.localeCompare(vb, 'zh-TW');
+    return sortAsc ? cmp : -cmp;
+  });
+}
+
+// ===================== RENDER =====================
+function renderSongs() {
+  const grid = document.getElementById('songGrid');
+  const shown = filteredSongs.slice(0, displayCount);
+  document.getElementById('shownCount').textContent = Math.min(displayCount, filteredSongs.length);
+  document.getElementById('totalCount').textContent = filteredSongs.length;
+
+  if (filteredSongs.length === 0) {
+    grid.innerHTML = '<div class="empty-state"><div class="icon">🔍</div><p>找不到符合條件的歌曲</p></div>';
+    document.getElementById('loadMoreBtn').classList.add('hidden');
+    return;
+  }
+
+  grid.innerHTML = shown.map(song => songCardHTML(song)).join('');
+  document.getElementById('loadMoreBtn').classList.toggle('hidden', displayCount >= filteredSongs.length);
+}
+
+function songCardHTML(song) {
+  const sheets = (song.sheets || [])
+    .filter(sh => {
+      const d = sh.diffKey || (sh.type||sh.difficulty||'').toUpperCase().replace('REMASTER','RE_MASTER');
+      return activeDiffs.size === 0 || activeDiffs.has(d);
+    })
+    .filter(sh => {
+      const minLv = document.getElementById('levelMin').value;
+      const maxLv = document.getElementById('levelMax').value;
+      if (minLv && levelToNum(sh.level) < levelToNum(minLv)) return false;
+      if (maxLv && levelToNum(sh.level) > levelToNum(maxLv)) return false;
+      return true;
+    })
+    .sort((a,b) => {
+      const da = DIFF_ORDER.indexOf(a.diffKey), db = DIFF_ORDER.indexOf(b.diffKey);
+      return da - db;
+    });
+
+  const coverUrl = song.imageName
+    ? `https://maimaidx-eng.com/maimai-mobile/img/Music/${song.imageName}`
+    : '';
+
+  const badgesHTML = sheets.map(sh => {
+    const d = sh.diffKey || 'BASIC';
+    const intLv = sh.internalLevelValue ? sh.internalLevelValue.toFixed(1) : (sh.level||'?');
+    return `<div class="sheet-badge badge-${d}">
+      <span class="diff-label">${DIFF_LABEL[d]||d}</span>
+      <span class="diff-level">${intLv}</span>
+    </div>`;
+  }).join('');
+
+  const coverHTML = coverUrl
+    ? `<img class="song-cover" src="${coverUrl}" loading="lazy" onerror="this.outerHTML='<div class=\\"song-cover-placeholder\\">🎵</div>'">`
+    : `<div class="song-cover-placeholder">🎵</div>`;
+
+  return `<div class="song-card" onclick="openSongModal('${escapeId(song.title)}')">
+    ${coverHTML}
+    <div class="song-info">
+      <div class="song-title">${escHtml(song.title||'')}</div>
+      <div class="song-meta">${escHtml(song.artist||'')} · ${escHtml(song.category||'')} · ${escHtml(song.version||'')}</div>
+    </div>
+    <div class="song-sheets">${badgesHTML}</div>
+  </div>`;
+}
+
+function loadMore() {
+  displayCount += 60;
+  renderSongs();
+}
+
+function escHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function escapeId(s) {
+  return String(s).replace(/'/g,"\\'").replace(/\n/g,'');
+}
+
+// ===================== MODAL =====================
+function openSongModal(title) {
+  const song = allSongs.find(s => s.title === title);
+  if (!song) return;
+
+  document.getElementById('modalTitle').textContent = song.title || '';
+  document.getElementById('modalArtist').textContent = song.artist || '';
+
+  const tagsEl = document.getElementById('modalTags');
+  tagsEl.innerHTML = [song.category, song.version, song.bpm ? `BPM ${song.bpm}` : '']
+    .filter(Boolean).map(t => `<span class="modal-tag">${escHtml(t)}</span>`).join('');
+
+  const coverUrl = song.imageName
+    ? `https://maimaidx-eng.com/maimai-mobile/img/Music/${song.imageName}`
+    : '';
+  const cover = document.getElementById('modalCover');
+  cover.src = coverUrl;
+  cover.style.display = coverUrl ? '' : 'none';
+
+  const tbody = document.getElementById('modalDiffBody');
+  const sheets = (song.sheets || []).sort((a,b) => {
+    const da = DIFF_ORDER.indexOf(a.diffKey||''), db = DIFF_ORDER.indexOf(b.diffKey||'');
+    return da - db;
+  });
+
+  tbody.innerHTML = sheets.map(sh => {
+    const d = sh.diffKey || 'BASIC';
+    const intLv = sh.internalLevelValue != null ? sh.internalLevelValue : null;
+    const sssp = intLv ? calcRating(intLv, 22.4).toFixed(1) : '—';
+    const sss = intLv ? calcRating(intLv, 21.6).toFixed(1) : '—';
+    const color = DIFF_COLORS[d] || 'var(--text)';
+    return `<tr>
+      <td><span class="modal-diff-name" style="color:${color}">${DIFF_LABEL[d]||d}</span></td>
+      <td>${sh.level||'?'}</td>
+      <td><span class="modal-int-level" style="color:${color}">${intLv != null ? intLv.toFixed(1) : '—'}</span></td>
+      <td style="font-family:'Orbitron',monospace;color:var(--accent);">${sssp}</td>
+      <td style="font-family:'Orbitron',monospace;color:var(--accent2);">${sss}</td>
+    </tr>`;
+  }).join('');
+
+  document.getElementById('songModal').classList.remove('hidden');
+}
+
+function closeModal(e) {
+  if (e.target.id === 'songModal') {
+    document.getElementById('songModal').classList.add('hidden');
+  }
+}
+
+// ===================== RATING CALCULATOR =====================
+function updateCalcRating() {
+  const b50 = parseFloat(document.getElementById('best50Total').value) || 0;
+  const r15 = parseFloat(document.getElementById('recent15Total').value) || 0;
+  const total = b50 + r15;
+  document.getElementById('calcRatingDisplay').textContent = total > 0 ? total.toFixed(0) : '—';
+}
+
+function calcSingle() {
+  const lv = parseFloat(document.getElementById('singleLevel').value);
+  if (isNaN(lv)) {
+    ['sssp','sss','ssp','ss','sp','s'].forEach(id => document.getElementById('single-'+id).textContent = '—');
+    return;
+  }
+  const coefs = [['sssp',22.4],['sss',21.6],['ssp',21.1],['ss',20.8],['sp',20.3],['s',20.0]];
+  for (const [id, c] of coefs) {
+    document.getElementById('single-'+id).textContent = calcRating(lv, c).toFixed(1);
+  }
+}
+
+function buildRatingTable() {
+  // Collect all unique internal levels from Master + Re:Master
+  const lvMap = {}; // intLv -> { songs, level }
+  for (const song of allSongs) {
+    if (!song.sheets) continue;
+    for (const sh of song.sheets) {
+      const d = sh.diffKey || '';
+      if (d !== 'MASTER' && d !== 'RE_MASTER') continue;
+      const intLv = sh.internalLevelValue;
+      if (intLv == null) continue;
+      const key = intLv.toFixed(1);
+      if (!lvMap[key]) lvMap[key] = { intLv, count: 0, level: sh.level };
+      lvMap[key].count++;
+    }
+  }
+
+  const sorted = Object.values(lvMap).sort((a,b) => b.intLv - a.intLv);
+
+  const html = `<div class="result-section">
+    <div class="result-section-header">
+      <span class="result-section-title" style="color:var(--diff-mas);">MASTER / RE:MASTER 定數一覽</span>
+      <span class="result-section-sub">${sorted.length} 種定數</span>
+    </div>
+    <table class="rating-table">
+      <thead>
+        <tr>
+          <th>等級</th><th>定數</th>
+          ${RATE_COEF.map(r=>`<th>${r.name}</th>`).join('')}
+          <th>歌曲數</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${sorted.slice(0,50).map(({intLv, count, level}) => `
+          <tr>
+            <td style="font-family:'Orbitron',monospace;">${level||'?'}</td>
+            <td style="font-family:'Orbitron',monospace;font-weight:700;color:var(--diff-mas);">${intLv.toFixed(1)}</td>
+            ${RATE_COEF.map(r=>`<td style="font-family:'Orbitron',monospace;font-size:13px;color:var(--accent2);">${calcRating(intLv,r.coef).toFixed(1)}</td>`).join('')}
+            <td style="color:var(--text2);">${count}</td>
+          </tr>`).join('')}
+      </tbody>
+    </table>
+  </div>`;
+
+  document.getElementById('ratingTable').innerHTML = html;
+}
+
+// ===================== ADVISOR =====================
+function updateGoalDisplay() {
+  const cur = parseFloat(document.getElementById('advisorCurrent').value);
+  const tgt = parseFloat(document.getElementById('advisorTarget').value);
+  document.getElementById('goalCurrent').textContent = isNaN(cur) ? '—' : cur.toFixed(0);
+  document.getElementById('goalTarget').textContent = isNaN(tgt) ? '—' : tgt.toFixed(0);
+  if (!isNaN(cur) && !isNaN(tgt)) {
+    const diff = tgt - cur;
+    document.getElementById('goalDiff').textContent = diff > 0 ? `需提升 ${diff.toFixed(0)}` : diff < 0 ? '目標低於現在' : '已達成！';
+    document.getElementById('goalDiff').style.color = diff > 0 ? 'var(--accent3)' : diff < 0 ? 'var(--red)' : 'var(--green)';
+  }
+}
+
+function setPreset(val) {
+  document.getElementById('advisorTarget').value = val;
+  updateGoalDisplay();
+}
+
+function runAdvisor() {
+  const cur = parseFloat(document.getElementById('advisorCurrent').value);
+  const tgt = parseFloat(document.getElementById('advisorTarget').value);
+  const minBest = parseFloat(document.getElementById('advisorMinBest').value) || 0;
+
+  if (isNaN(cur) || isNaN(tgt)) {
+    alert('請輸入目前和目標 Rating');
+    return;
+  }
+
+  const needed = tgt - cur;
+  const container = document.getElementById('advisorResults');
+
+  if (needed <= 0) {
+    container.innerHTML = `<div class="empty-state"><div class="icon">🎉</div><p>你已經達到目標 Rating 了！</p></div>`;
+    return;
+  }
+
+  // Collect all MAS/REM sheets with internal levels
+  const sheets = [];
+  for (const song of allSongs) {
+    if (!song.sheets) continue;
+    for (const sh of song.sheets) {
+      const d = sh.diffKey || '';
+      if (d !== 'MASTER' && d !== 'RE_MASTER') continue;
+      if (sh.internalLevelValue == null) continue;
+      for (const rc of RATE_COEF) {
+        const rating = calcRating(sh.internalLevelValue, rc.coef);
+        if (rating > minBest) {
+          sheets.push({
+            song, sh, d, intLv: sh.internalLevelValue,
+            achieve: rc.name, pct: rc.pct, coef: rc.coef, rating,
+          });
+        }
+      }
+    }
+  }
+
+  // Strategy 1: Highest rating per song (most efficient)
+  // Pick top songs by rating contribution
+  sheets.sort((a,b) => b.rating - a.rating);
+
+  // Deduplicate: per song per diff, keep highest achieve
+  const seen = new Map();
+  const unique = [];
+  for (const s of sheets) {
+    const key = s.song.title + '|' + s.d;
+    if (!seen.has(key)) { seen.set(key, true); unique.push(s); }
+  }
+
+  // Show top 30 recommendations
+  const top = unique.slice(0, 30);
+
+  let html = `<div style="margin-bottom:16px;">
+    <div style="font-family:'Orbitron',monospace;font-size:13px;margin-bottom:8px;">推薦攻略</div>
+    <div style="font-size:12px;color:var(--text2);margin-bottom:16px;">
+      目標提升 <span style="color:var(--accent3);font-family:'Orbitron',monospace;font-weight:700;">${needed.toFixed(0)}</span> Rating。
+      以下為各定數最高貢獻推薦，替換 Best 50 中貢獻低於 <span style="font-family:'Orbitron',monospace;">${minBest||0}</span> 的歌曲。
+    </div>
+  </div>`;
+
+  // Group by achieve rank
+  const groups = {};
+  for (const s of top) {
+    if (!groups[s.achieve]) groups[s.achieve] = [];
+    groups[s.achieve].push(s);
+  }
+
+  for (const rc of RATE_COEF) {
+    const g = groups[rc.name];
+    if (!g || g.length === 0) continue;
+    html += `<div class="result-section" style="margin-bottom:12px;">
+      <div class="result-section-header">
+        <span class="result-section-title">${rc.name} (${rc.pct}%)</span>
+        <span class="result-section-sub">Rating 係數 × ${rc.coef}</span>
+      </div>
+      <table class="rating-table">
+        <thead><tr><th>歌曲</th><th>難度</th><th>定數</th><th style="text-align:right;">Rating 貢獻</th></tr></thead>
+        <tbody>
+          ${g.slice(0,10).map(s => {
+            const color = DIFF_COLORS[s.d]||'var(--text)';
+            return `<tr onclick="openSongModal('${escapeId(s.song.title)}')" style="cursor:pointer;">
+              <td>${escHtml(s.song.title)}<div style="font-size:10px;color:var(--text3)">${escHtml(s.song.artist||'')}</div></td>
+              <td><span style="color:${color};font-size:11px;">${DIFF_LABEL[s.d]||s.d}</span></td>
+              <td style="font-family:'Orbitron',monospace;">${s.intLv.toFixed(1)}</td>
+              <td><span class="contrib-badge">${s.rating.toFixed(1)}</span></td>
+            </tr>`;
+          }).join('')}
+        </tbody>
+      </table>
+    </div>`;
+  }
+
+  // Summary
+  const perSong = top[0]?.rating || 0;
+  const approxSongs = Math.ceil(needed / (perSong - minBest));
+  html += `<div style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:16px;margin-top:4px;">
+    <div style="font-family:'Orbitron',monospace;font-size:11px;color:var(--text2);margin-bottom:8px;">估算結果</div>
+    <div style="font-size:13px;color:var(--text);">
+      如果每首都打到 SSS+，替換後每首大約提升 
+      <span style="font-family:'Orbitron',monospace;color:var(--accent3);">${Math.max(0,(perSong - minBest)).toFixed(1)}</span> Rating，
+      大約需替換 <span style="font-family:'Orbitron',monospace;color:var(--green);font-size:18px;">${approxSongs}</span> 首歌。
+    </div>
+  </div>`;
+
+  container.innerHTML = html;
+}
+
+// ===================== TABS =====================
+function switchTab(tab) {
+  ['db','rating','advisor'].forEach(t => {
+    document.getElementById('page-'+t).classList.toggle('hidden', t!==tab);
+    document.getElementById('tab-'+t).classList.toggle('active', t===tab);
+  });
+}
+
+// ===================== BOOT =====================
+async function boot() {
+  const overlay = document.getElementById('loadingOverlay');
+
+  await new Promise(r => setTimeout(r, 300));
+  const ok = await fetchData();
+
+  if (ok) {
+    initUI();
+    await new Promise(r => setTimeout(r, 400));
+    overlay.style.opacity = '0';
+    setTimeout(() => overlay.style.display = 'none', 500);
+  } else {
+    document.getElementById('loadingMsg').textContent = '載入失敗，請重新整理頁面';
+  }
+}
+
+boot();
+</script>
+</body>
+</html>
